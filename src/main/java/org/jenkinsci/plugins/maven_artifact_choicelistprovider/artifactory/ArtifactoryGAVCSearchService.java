@@ -24,6 +24,8 @@ import org.jenkinsci.plugins.maven_artifact_choicelistprovider.artifactory.model
  * Class utilizes the RESTful Search API from jFrog Artifactory to search for
  * items. <br>
  * <a href="https://www.jfrog.com/confluence/display/RTF/Artifactory+REST+API">Documentation</a>
+ * Test on CLI
+ * curl -u "email:token" "https://artifactory.company.com/artifactory/api/search/gavc?repos=maven-releases-hosted&a=artifactId&packaging=zip&specific=true"
  *
  * @author stephan.watermeyer, Diebold Nixdorf
  */
@@ -72,35 +74,75 @@ public class ArtifactoryGAVCSearchService extends AbstractRESTfulVersionReader i
         for (Map.Entry<String, List<String>> entries : requestParams.entrySet()) {
             theInstance =
                     theInstance.queryParam(entries.getKey(), entries.getValue().toArray());
+            if (LOGGER.isLoggable(Level.FINE)) {
+                LOGGER.fine("query param: " + entries.getKey() + " = " + entries.getValue());
+            }
         }
 
         final String plainResult =
                 theInstance.request(MediaType.APPLICATION_JSON).get(String.class);
 
+        if (LOGGER.isLoggable(Level.FINE)) {
+            LOGGER.fine("plain response from Artifactory service: " + plainResult);
+        }
+
         if (plainResult == null) {
             LOGGER.info("response from Artifactory service is NULL.");
         } else {
             LOGGER.info("parse result from artifactory service to JSON");
-            retVal = parseResult(plainResult, pPackaging);
+
+            retVal = parseResult(plainResult, pPackaging, pClassifier);
         }
 
         return retVal;
     }
 
-    Set<String> parseResult(final String pContent, final String pPackaging) {
+    Set<String> parseResult(final String pContent, final String pPackaging, ValidAndInvalidClassifier pClassifier) {
         final Set<String> retVal = new LinkedHashSet<>();
         try {
             final ArtifactoryResultModel fromJson = new Gson().fromJson(pContent, ArtifactoryResultModel.class);
             for (ArtifactoryResultEntryModel current : fromJson.getResults()) {
 
-                // XXX: As the Artifactory Service is not able to filter on packaging level, we do it in the code.
+                // Some logging
+                LOGGER.log(Level.FINER, "pPackaging: " + pPackaging);
+                LOGGER.log(Level.FINER, "valid classifier: " + pClassifier.getValid());
+                LOGGER.log(Level.FINER, "invalid classifier: " + pClassifier.getInvalid());
+                // As the Artifactory Service is not able to filter on packaging level, we do it in the code.
                 if (validatePackaging(current, pPackaging)) {
-                    retVal.add(current.getDownloadUri());
+                    if (validateClassifier(current, pClassifier)) {
+                        LOGGER.log(Level.FINER, "packaging and classifier is good: " + current);
+                        retVal.add(current.getDownloadUri());
+                    } else {
+                        LOGGER.log(Level.FINER, "classifier is invalid: " + current);
+                    }
+                } else {
+                    LOGGER.log(Level.FINER, "packaging is invalid: " + current);
                 }
             }
         } catch (Exception e) {
             LOGGER.log(Level.WARNING, "failed to parse JSON returned from ArtifactoryService: '" + pContent + "'", e);
         }
+        return retVal;
+    }
+
+    boolean validateClassifier(ArtifactoryResultEntryModel current, ValidAndInvalidClassifier pClassifier) {
+        if (pClassifier == null) {
+            return true;
+        }
+
+        final boolean retVal;
+
+        // Accept it, if the classifier is in the valid list of classifier
+        if (pClassifier.getValid().contains(current.getClassifier())) {
+            retVal = true;
+        } else if (pClassifier.getInvalid().contains(current.getClassifier())) {
+            retVal = false;
+        } else {
+            // by default we accept the item in the list.
+            LOGGER.log(Level.FINER, "default classifier acceptance: " + current);
+            return true;
+        }
+
         return retVal;
     }
 

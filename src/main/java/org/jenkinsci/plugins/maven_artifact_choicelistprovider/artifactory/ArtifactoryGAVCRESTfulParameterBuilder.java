@@ -66,7 +66,7 @@ public class ArtifactoryGAVCRESTfulParameterBuilder {
             final boolean specificMode) {
         if (LOGGER.isLoggable(Level.FINE)) {
             LOGGER.fine("create parameters for: repositoryId: " + pRepositoryId + " g:" + pGroupId + ", a:"
-                    + pArtifactId + ", p: artifactory-does-not-support-packaging-as-parameter, c: "
+                    + pArtifactId + ", c: "
                     + (pClassifier == null ? "null" : pClassifier.toString()));
         }
 

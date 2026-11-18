@@ -61,8 +61,17 @@ public abstract class AbstractMavenArtifactChoiceListProvider extends ChoiceList
     private String artifactId;
     private String packaging;
     private String classifier;
-    private boolean inverseFilter;
+
+    /**
+     * A regular expression to filter artifacts
+     */
     private String filterExpression;
+
+    /**
+     * Switch to invert the filter logic. If true, artifacts not matching the filter expression will be included.
+     */
+    private boolean inverseFilter;
+
     private boolean reverseOrder;
 
     /**
@@ -279,7 +288,7 @@ public abstract class AbstractMavenArtifactChoiceListProvider extends ChoiceList
 
         // We only apply and compile regex if someone has configured something none-default.
         if (StringUtils.isEmpty(pFilterExpression) || DEFAULT_REGEX_MATCH_ALL.equals(pFilterExpression)) {
-            LOGGER.log(Level.FINE, "do not filter artifacts.");
+            LOGGER.log(Level.FINE, "do not filter artifacts with regex.");
             retVal = pChoices;
         } else {
             LOGGER.log(Level.FINE, "filter artifacts based on " + pFilterExpression + ", inverse: " + pInverseFilter);

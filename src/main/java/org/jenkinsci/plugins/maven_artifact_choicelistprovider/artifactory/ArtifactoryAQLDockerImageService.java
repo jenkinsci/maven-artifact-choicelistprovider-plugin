@@ -7,6 +7,12 @@ import javax.ws.rs.core.MultivaluedMap;
 import org.apache.commons.lang3.StringUtils;
 import org.jenkinsci.plugins.maven_artifact_choicelistprovider.ValidAndInvalidClassifier;
 
+/**
+ * Use the AQL API of Artifactory.
+ *
+ * Store your query in query.aql
+ * curl  -H "Content-Type: text/plain" -X POST -u "email:token" "https://artifactory.company.com/artifactory/api/search/aql" --data-binary @query.aql
+ */
 public class ArtifactoryAQLDockerImageService extends ArtifactoryRestApiAQLService {
 
     private String imagePrefix;

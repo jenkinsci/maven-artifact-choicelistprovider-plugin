@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.jenkinsci.plugins.maven_artifact_choicelistprovider.IVersionReader2;
+import org.jenkinsci.plugins.maven_artifact_choicelistprovider.ValidAndInvalidClassifier;
 import org.jenkinsci.plugins.maven_artifact_choicelistprovider.artifactory.model.ArtifactoryResultEntryModel;
 import org.jenkinsci.plugins.maven_artifact_choicelistprovider.artifactory.model.ArtifactoryResultModel;
 
@@ -26,15 +27,17 @@ public class ArtifactoryGAVCVersionOnlySearchService extends ArtifactoryGAVCSear
     }
 
     @Override
-    Set<String> parseResult(final String pContent, final String pPackaging) {
+    Set<String> parseResult(final String pContent, final String pPackaging, ValidAndInvalidClassifier pClassifier) {
         final Set<String> retVal = new LinkedHashSet<>();
         try {
             final ArtifactoryResultModel fromJson = new Gson().fromJson(pContent, ArtifactoryResultModel.class);
             for (ArtifactoryResultEntryModel current : fromJson.getResults()) {
 
-                // XXX: As the Artifactory Service is not able to filter on packaging level, we do it in the code.
+                // As the Artifactory Service is not able to filter on packaging level, we do it in the code.
                 if (validatePackaging(current, pPackaging)) {
-                    retVal.add(current.getVersion());
+                    if (validateClassifier(current, pClassifier)) {
+                        retVal.add(current.getVersion());
+                    }
                 }
             }
         } catch (Exception e) {

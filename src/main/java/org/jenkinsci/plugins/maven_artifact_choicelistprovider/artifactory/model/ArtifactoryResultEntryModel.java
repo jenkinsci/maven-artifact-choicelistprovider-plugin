@@ -21,6 +21,9 @@ public class ArtifactoryResultEntryModel {
     @SerializedName("ext")
     String ext;
 
+    @SerializedName("classifier")
+    String classifier;
+
     public ArtifactoryResultEntryModel() {
         // Important to do nothing
     }
@@ -55,5 +58,13 @@ public class ArtifactoryResultEntryModel {
 
     public void setExt(String ext) {
         this.ext = ext;
+    }
+
+    public String getClassifier() {
+        return classifier;
+    }
+
+    public void setClassifier(String classifier) {
+        this.classifier = classifier;
     }
 }
